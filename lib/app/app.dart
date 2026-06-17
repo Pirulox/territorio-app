@@ -1,60 +1,59 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import 'router.dart';
 import 'theme.dart';
-import '../screens/home/home_screen.dart';
+import '../core/services/storage_service.dart';
+import '../core/services/location_service.dart';
+import '../core/services/territory_service.dart';
+import '../core/services/achievement_service.dart';
+import '../core/services/run_tracker_service.dart';
+import '../core/services/settings_provider.dart';
 
 /// ──────────────────────────────────────────────────────────────────────────────
-/// TerritorioApp – Root MaterialApp with theme & route configuration
+/// TerritorioApp – Root MaterialApp with theme & router configuration
 /// ──────────────────────────────────────────────────────────────────────────────
-/// Navigation strategy:
-///   Using named routes via [onGenerateRoute] to keep things declarative and
-///   easy to extend when additional screens are added (e.g. run session, map,
-///   profile, stats). Migrate to `go_router` when deep‑link / nested nav is
-///   needed – the route‑name strings below stay compatible.
-/// ──────────────────────────────────────────────────────────────────────────────
-
 class TerritorioApp extends StatelessWidget {
   const TerritorioApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Territorio',
-      debugShowCheckedModeBanner: false,
-      theme: buildTerritorioTheme(),
-      initialRoute: RouteNames.home,
-      onGenerateRoute: _onGenerateRoute,
+    return MultiProvider(
+      providers: [
+        Provider<StorageService>(
+          create: (_) => StorageService(),
+        ),
+        ChangeNotifierProvider<SettingsProvider>(
+          create: (context) => SettingsProvider(
+            Provider.of<StorageService>(context, listen: false),
+          ),
+        ),
+        Provider<LocationService>(
+          create: (_) => LocationService(),
+        ),
+        ProxyProvider<StorageService, TerritoryService>(
+          update: (_, storage, __) => TerritoryService(storageService: storage),
+        ),
+        ProxyProvider<StorageService, AchievementService>(
+          update: (_, storage, __) => AchievementService(storageService: storage),
+        ),
+        ChangeNotifierProxyProvider2<StorageService, LocationService, RunTrackerService>(
+          create: (context) => RunTrackerService(
+            storageService: Provider.of<StorageService>(context, listen: false),
+            locationService: Provider.of<LocationService>(context, listen: false),
+          ),
+          update: (_, storage, location, previous) => previous ?? RunTrackerService(
+            storageService: storage,
+            locationService: location,
+          ),
+        ),
+      ],
+      child: MaterialApp.router(
+        title: 'Territorio',
+        debugShowCheckedModeBanner: false,
+        theme: buildTerritorioTheme(),
+        routerConfig: appRouter,
+      ),
     );
   }
-
-  /// Centralized route factory – keeps screen imports out of [main.dart].
-  static Route<dynamic>? _onGenerateRoute(RouteSettings settings) {
-    switch (settings.name) {
-      case RouteNames.home:
-        return MaterialPageRoute(
-          builder: (_) => const HomeScreen(),
-          settings: settings,
-        );
-      // TODO: Add future routes here:
-      // case RouteNames.runSession:
-      //   return MaterialPageRoute(builder: (_) => const RunSessionScreen());
-      // case RouteNames.stats:
-      //   return MaterialPageRoute(builder: (_) => const StatsScreen());
-      default:
-        // Fallback – prevents blank screen on unknown route.
-        return MaterialPageRoute(
-          builder: (_) => const HomeScreen(),
-          settings: settings,
-        );
-    }
-  }
-}
-
-/// Route name constants – single source of truth for all navigation strings.
-abstract final class RouteNames {
-  static const String home = '/';
-  static const String runSession = '/run-session';
-  static const String stats = '/stats';
-  static const String profile = '/profile';
-  static const String map = '/map';
 }

@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app/app.dart';
+import 'core/services/storage_service.dart';
 
 /// ──────────────────────────────────────────────────────────────────────────────
 /// Territorio – Entry Point
 /// ──────────────────────────────────────────────────────────────────────────────
-/// Keeps the root as thin as possible: system chrome setup + app launch.
-/// All theming, routing and screen logic lives in dedicated modules.
-/// ──────────────────────────────────────────────────────────────────────────────
-
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Hive CE local storage
+  await StorageService.initialize();
 
   // Force dark status/navigation bars to match our dark canvas.
   SystemChrome.setSystemUIOverlayStyle(

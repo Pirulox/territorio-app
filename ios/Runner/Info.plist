@@ -4,6 +4,16 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Territorio needs access to your location to track your running path and map conquered territory.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Territorio needs access to your location in background to keep tracking your runs even when the screen is locked.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Territorio needs background location permission to continuously paint your run path onto the territory map.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
