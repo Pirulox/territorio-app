@@ -48,10 +48,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       final storage = Provider.of<StorageService>(context, listen: false);
 
-      final profile = UserProfile(
+      final profile = UserProfile.withHashedPassword(
         name: name,
         email: email,
-        password: password,
+        plaintextPassword: password,
         age: age,
         isRegistered: true,
       );
@@ -62,12 +62,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         context.go('/home');
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(Texts.get(context, 'error_fields')),
-          backgroundColor: TerritorioColors.error,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(Texts.get(context, 'error_fields')),
+            backgroundColor: TerritorioColors.error,
+          ),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);

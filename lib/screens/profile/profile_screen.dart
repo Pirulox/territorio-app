@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
@@ -90,10 +91,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 HapticFeedback.lightImpact();
                 final storage = Provider.of<StorageService>(context, listen: false);
                 final age = int.tryParse(ageController.text.trim()) ?? profile.age;
-                final updatedProfile = UserProfile(
+                final updatedProfile = UserProfile.withHashedPassword(
                   name: nameController.text.trim(),
                   email: emailController.text.trim(),
-                  password: passwordController.text.trim(),
+                  plaintextPassword: passwordController.text.trim(),
                   age: age,
                   isRegistered: true,
                 );
@@ -136,13 +137,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 await territory.clearTerritories();
                 if (context.mounted) {
                   Navigator.pop(context);
-                  setState(() {});
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(Texts.get(context, 'app_data_reset_success')),
-                      backgroundColor: TerritorioColors.primaryDark,
-                    ),
-                  );
+                  context.go('/register');
                 }
               },
               child: Text(Texts.get(context, 'reset_button'), style: const TextStyle(color: TerritorioColors.error)),
@@ -453,7 +448,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onTap: () => _showResetConfirmDialog(context),
                 ),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 110),
             ],
           ),
         ),

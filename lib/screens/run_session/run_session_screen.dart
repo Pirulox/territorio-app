@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../app/theme.dart';
+import '../../core/services/achievement_service.dart';
+import '../../core/services/location_service.dart';
 import '../../core/services/run_tracker_service.dart';
 import '../../core/services/territory_service.dart';
 import '../../core/utils/formatters.dart';
@@ -50,6 +52,7 @@ class _RunSessionScreenState extends State<RunSessionScreen>
     HapticFeedback.heavyImpact();
     final tracker = Provider.of<RunTrackerService>(context, listen: false);
     final territoryService = Provider.of<TerritoryService>(context, listen: false);
+    final achievementService = Provider.of<AchievementService>(context, listen: false);
 
     // Calculate conquered area for this run session
     double territoryGainedSqm = 0.0;
@@ -66,7 +69,17 @@ class _RunSessionScreenState extends State<RunSessionScreen>
     }
 
     // Stop and save
-    await tracker.stopRun(territoryGainedSqm: territoryGainedSqm);
+    final session = await tracker.stopRun(territoryGainedSqm: territoryGainedSqm);
+
+    // Verify and unlock achievements based on this run
+    final newlyUnlocked = await achievementService.verifyAchievementsAfterRun(session);
+
+    if (newlyUnlocked.isNotEmpty) {
+      // Trigger a special haptic pattern for achievements
+      HapticFeedback.vibrate();
+      await Future.delayed(const Duration(milliseconds: 150));
+      HapticFeedback.vibrate();
+    }
 
     if (mounted) {
       context.go('/run/summary');
@@ -86,13 +99,51 @@ class _RunSessionScreenState extends State<RunSessionScreen>
     }
   }
 
+  void _showDiscardDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: TerritorioColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          Texts.get(context, 'discard_run_title'),
+          style: const TextStyle(color: TerritorioColors.textPrimary, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          Texts.get(context, 'discard_run_message'),
+          style: const TextStyle(color: TerritorioColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(Texts.get(context, 'resume'), style: const TextStyle(color: TerritorioColors.primary)),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              final tracker = Provider.of<RunTrackerService>(context, listen: false);
+              tracker.discardRun();
+              context.go('/home');
+            },
+            child: Text(Texts.get(context, 'discard'), style: const TextStyle(color: TerritorioColors.error)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tracker = Provider.of<RunTrackerService>(context);
+    final locationService = Provider.of<LocationService>(context, listen: false);
     final textTheme = Theme.of(context).textTheme;
 
     return PopScope(
       canPop: false, // Prevent accidental back button
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _showDiscardDialog();
+      },
       child: Scaffold(
         body: SafeArea(
           child: Column(
@@ -106,6 +157,9 @@ class _RunSessionScreenState extends State<RunSessionScreen>
                     children: [
                       MiniMapPreview(
                         routePoints: tracker.routePoints,
+                        followPoint: tracker.currentPoint,
+                        followHeading: tracker.heading,
+                        followAccuracy: tracker.currentPosition?.accuracy,
                         height: double.infinity,
                       ),
                       Positioned(
@@ -134,7 +188,7 @@ class _RunSessionScreenState extends State<RunSessionScreen>
                               const SizedBox(width: 8),
                               Text(
                                 tracker.state == RunState.running
-                                    ? 'GPS LIVE'
+                                    ? (locationService.isDemoTracking ? 'DEMO ZARAGOZA' : 'GPS LIVE')
                                     : Texts.get(context, 'paused').toUpperCase(),
                                 style: const TextStyle(
                                   fontSize: 10,
@@ -299,6 +353,18 @@ class _RunSessionScreenState extends State<RunSessionScreen>
                       ),
                     ),
                   ],
+                ),
+              ),
+              // Hold-to-stop instruction text
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                  Texts.get(context, 'hold_to_stop'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: TerritorioColors.textDisabled,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
             ],

@@ -87,6 +87,10 @@ class Texts {
       'enter_password': 'Ingresa tu contraseña',
       'enter_age': 'Ingresa tu edad',
       'app_data_reset_success': 'Datos de la aplicación reiniciados con éxito.',
+      'hold_to_stop': 'Mantener para parar',
+      'discard_run_title': '¿Descartar carrera?',
+      'discard_run_message': 'Perderás todo el progreso de esta sesión. ¿Estás seguro?',
+      'discard': 'DESCARTAR',
     },
     'en': {
       'app_name': 'Territory',
@@ -169,6 +173,10 @@ class Texts {
       'enter_password': 'Enter your password',
       'enter_age': 'Enter your age',
       'app_data_reset_success': 'App data reset successfully.',
+      'hold_to_stop': 'Hold to stop',
+      'discard_run_title': 'Discard run?',
+      'discard_run_message': 'You will lose all progress from this session. Are you sure?',
+      'discard': 'DISCARD',
     }
   };
 

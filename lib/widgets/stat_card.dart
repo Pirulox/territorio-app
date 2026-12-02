@@ -30,11 +30,15 @@ class StatCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  label,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: TerritorioColors.textSecondary,
-                    fontWeight: FontWeight.w500,
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: TerritorioColors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
                 Icon(
@@ -64,13 +68,17 @@ class StatCard extends StatelessWidget {
                         : TerritorioColors.error,
                   ),
                   const SizedBox(width: 4),
-                  Text(
-                    trendLabel!,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: isPositiveTrend
-                          ? TerritorioColors.success
-                          : TerritorioColors.error,
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      trendLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: isPositiveTrend
+                            ? TerritorioColors.success
+                            : TerritorioColors.error,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],

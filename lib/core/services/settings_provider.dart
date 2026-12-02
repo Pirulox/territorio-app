@@ -12,7 +12,7 @@ class SettingsProvider with ChangeNotifier {
   final StorageService _storageService;
 
   String _language = 'es'; // default to Spanish
-  MapStyle _mapStyle = MapStyle.dark;
+  MapStyle _mapStyle = MapStyle.classic;
   DistanceUnit _distanceUnit = DistanceUnit.km;
 
   String get language => _language;
@@ -22,10 +22,10 @@ class SettingsProvider with ChangeNotifier {
   void _loadSettings() {
     _language = _storageService.getSetting('settings_language') ?? 'es';
 
-    final mapStyleStr = _storageService.getSetting('settings_map_style') ?? 'dark';
+    final mapStyleStr = _storageService.getSetting('settings_map_style') ?? 'classic';
     _mapStyle = MapStyle.values.firstWhere(
       (e) => e.name == mapStyleStr,
-      orElse: () => MapStyle.dark,
+      orElse: () => MapStyle.classic,
     );
 
     final unitStr = _storageService.getSetting('settings_distance_unit') ?? 'km';

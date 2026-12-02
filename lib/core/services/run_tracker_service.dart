@@ -31,9 +31,18 @@ class RunTrackerService extends ChangeNotifier {
   double _caloriesBurned = 0;
 
   // Stream subscription & Timer
-  StreamSubscription<Position>? _positionSubscription;
+  StreamSubscription<LocationSample>? _positionSubscription;
   Timer? _timer;
-  Position? _lastPosition;
+  LocationSample? _lastPosition;
+
+  // Latest GPS fix (recorded or not) and direction of travel, for the live map.
+  LocationSample? _currentPosition;
+  double? _heading;
+  LocationSample? get currentPosition => _currentPosition;
+  double? get heading => _heading;
+  LatLngPoint? get currentPoint => _currentPosition == null
+      ? null
+      : LatLngPoint(latitude: _currentPosition!.latitude, longitude: _currentPosition!.longitude);
 
   // Getters
   String? get currentSessionId => _currentSessionId;
@@ -53,11 +62,13 @@ class RunTrackerService extends ChangeNotifier {
 
   /// Starts the running session.
   Future<void> startRun() async {
-    final hasPermission = await locationService.checkPermission();
-    if (!hasPermission) {
-      _state = RunState.idle;
-      notifyListeners();
-      throw Exception('GPS permission required.');
+    if (!locationService.isDemoTracking) {
+      final hasPermission = await locationService.checkPermission();
+      if (!hasPermission) {
+        _state = RunState.idle;
+        notifyListeners();
+        throw Exception('GPS permission required.');
+      }
     }
 
     _state = RunState.running;
@@ -80,7 +91,8 @@ class RunTrackerService extends ChangeNotifier {
     if (_state != RunState.running) return;
     _state = RunState.paused;
     _timer?.cancel();
-    _positionSubscription?.cancel();
+    // Location keeps streaming so the map still shows where the user is;
+    // nothing is recorded while paused.
     _lastPosition = null;
     notifyListeners();
   }
@@ -90,7 +102,7 @@ class RunTrackerService extends ChangeNotifier {
     if (_state != RunState.paused) return;
     _state = RunState.running;
     _startTimer();
-    _startLocationUpdates();
+    if (_positionSubscription == null) _startLocationUpdates();
     notifyListeners();
   }
 
@@ -103,6 +115,7 @@ class RunTrackerService extends ChangeNotifier {
     _state = RunState.finished;
     _timer?.cancel();
     _positionSubscription?.cancel();
+    if (locationService.isDemoTracking) locationService.stopDemoTracking();
 
     final finalSession = RunSession(
       id: _currentSessionId!,
@@ -139,6 +152,7 @@ class RunTrackerService extends ChangeNotifier {
   void discardRun() {
     _timer?.cancel();
     _positionSubscription?.cancel();
+    if (locationService.isDemoTracking) locationService.stopDemoTracking();
     _resetTracker();
     _state = RunState.idle;
     notifyListeners();
@@ -153,9 +167,13 @@ class RunTrackerService extends ChangeNotifier {
     _currentPaceMinKm = 0;
     _caloriesBurned = 0;
     _lastPosition = null;
+    _currentPosition = null;
+    _heading = null;
+    _positionSubscription = null;
   }
 
   void _startTimer() {
+    _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       _elapsedTime += const Duration(seconds: 1);
       _estimateCalories();
@@ -164,13 +182,26 @@ class RunTrackerService extends ChangeNotifier {
   }
 
   void _startLocationUpdates() {
-    _positionSubscription = locationService.getPositionStream().listen((position) {
-      if (_state != RunState.running) return;
+    _positionSubscription?.cancel();
+    _positionSubscription = locationService.getTrackingStream().listen(_onLocation);
+  }
+
+  void _onLocation(LocationSample position) {
+      _updateLivePosition(position);
+      // Always refresh the live marker, even for fixes we won't record.
+      if (_state != RunState.running ||
+          position.accuracy <= 0 ||
+          position.accuracy > LocationService.maxUsableAccuracyMeters) {
+        notifyListeners();
+        return;
+      }
 
       final point = LatLngPoint(latitude: position.latitude, longitude: position.longitude);
-      _routePoints.add(point);
 
-      if (_lastPosition != null) {
+      if (_lastPosition == null) {
+        _routePoints.add(point);
+        _lastPosition = position;
+      } else {
         final double distanceBetween = Geolocator.distanceBetween(
           _lastPosition!.latitude,
           _lastPosition!.longitude,
@@ -179,11 +210,20 @@ class RunTrackerService extends ChangeNotifier {
         );
 
         // Filter out GPS jumps / noise (e.g. speed > 35 km/h is unlikely for running)
-        final timeDeltaSeconds = position.timestamp.difference(_lastPosition!.timestamp).inSeconds;
+        final timeDeltaSeconds =
+            position.timestamp.difference(_lastPosition!.timestamp).inMilliseconds / 1000.0;
         final speedMps = timeDeltaSeconds > 0 ? distanceBetween / timeDeltaSeconds : 0.0;
+
+        // Ignore sub-metre jitter while standing still.
+        if (distanceBetween < 1.0) {
+          notifyListeners();
+          return;
+        }
 
         if (speedMps < 10.0) { // < 36 km/h
           _distanceMeters += distanceBetween;
+          _routePoints.add(point);
+          _lastPosition = position;
 
           // Calculate current pace (min/km) from speed
           if (speedMps > 0.5) {
@@ -196,9 +236,25 @@ class RunTrackerService extends ChangeNotifier {
         }
       }
 
-      _lastPosition = position;
       notifyListeners();
-    });
+  }
+
+  /// Tracks the latest fix and the direction of travel. Uses the GPS course
+  /// when moving, otherwise the bearing from the previous fix if the user
+  /// clearly moved, otherwise keeps the last known heading.
+  void _updateLivePosition(LocationSample position) {
+    final previous = _currentPosition;
+    if (position.heading != null) {
+      _heading = position.heading;
+    } else if (previous != null) {
+      final moved = Geolocator.distanceBetween(
+        previous.latitude, previous.longitude, position.latitude, position.longitude);
+      if (moved > 3) {
+        _heading = Geolocator.bearingBetween(
+          previous.latitude, previous.longitude, position.latitude, position.longitude);
+      }
+    }
+    _currentPosition = position;
   }
 
   double _calculateAveragePace() {

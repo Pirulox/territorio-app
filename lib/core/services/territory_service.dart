@@ -15,27 +15,36 @@ class TerritoryService {
 
   final StorageService storageService;
 
-  // Buffer distance around the running route path (in meters).
-  // A runner "claims" a 25-meter swath on both sides of their track.
-  static const double bufferRadiusMeters = 25.0;
+  static const double maxClosureDistanceMeters = 35.0;
+  static const double minClaimableAreaSqm = 250.0;
 
   /// Creates a new territory polygon from a raw GPS running path.
   Future<TerritoryZone> conquerNewZone({
     required String runSessionId,
     required List<LatLngPoint> routePoints,
   }) async {
-    if (routePoints.isEmpty) {
-      throw Exception('Cannot conquer territory with an empty route.');
+    if (routePoints.length < 4) {
+      throw Exception('A route needs at least four points to claim territory.');
     }
 
-    // Generate buffer polygon around the track points
-    final List<LatLngPoint> polygonPoints = GeoUtils.createBufferPolygon(
-      routePoints,
-      bufferRadiusMeters,
+    final closureDistance = GeoUtils.distanceBetween(
+      routePoints.first,
+      routePoints.last,
     );
+    if (closureDistance > maxClosureDistanceMeters) {
+      throw Exception('Close your route before claiming territory.');
+    }
 
-    // Calculate area of the newly claimed swath
+    final polygonPoints = List<LatLngPoint>.from(routePoints);
+    if (polygonPoints.first.latitude != polygonPoints.last.latitude ||
+        polygonPoints.first.longitude != polygonPoints.last.longitude) {
+      polygonPoints.add(polygonPoints.first);
+    }
+
     final double areaSqm = GeoUtils.calculatePolygonArea(polygonPoints);
+    if (areaSqm < minClaimableAreaSqm) {
+      throw Exception('The closed area is too small to claim.');
+    }
 
     // Randomize a color slightly from our theme primary color range to give variety
     final random = Random();

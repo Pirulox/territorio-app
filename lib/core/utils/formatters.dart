@@ -1,6 +1,6 @@
-/// ──────────────────────────────────────────────────────────────────────────────
-/// Formatters — Human‑readable formatting for running metrics.
-/// ──────────────────────────────────────────────────────────────────────────────
+// ──────────────────────────────────────────────────────────────────────────────
+// Formatters — Human‑readable formatting for running metrics.
+// ──────────────────────────────────────────────────────────────────────────────
 
 class Formatters {
   Formatters._();
@@ -63,21 +63,39 @@ class Formatters {
     return '${(sqMeters / 1e6).toStringAsFixed(2)} km²';
   }
 
-  /// Greeting based on time of day.
-  static String greeting() {
+  /// Greeting based on time of day, localized.
+  static String greeting({String lang = 'es'}) {
     final hour = DateTime.now().hour;
+    if (lang == 'es') {
+      if (hour < 6) return 'Buenas noches';
+      if (hour < 12) return 'Buenos días';
+      if (hour < 18) return 'Buenas tardes';
+      return 'Buenas noches';
+    }
     if (hour < 6) return 'Good night';
     if (hour < 12) return 'Good morning';
     if (hour < 18) return 'Good afternoon';
     return 'Good evening';
   }
 
-  /// Relative date: "Today", "Yesterday", "3 days ago", "Jun 14"
-  static String relativeDate(DateTime date) {
+  /// Relative date, localized: "Hoy", "Ayer", "Hace 3 días", "14 Jun"
+  static String relativeDate(DateTime date, {String lang = 'es'}) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final target = DateTime(date.year, date.month, date.day);
     final diff = today.difference(target).inDays;
+
+    if (lang == 'es') {
+      if (diff == 0) return 'Hoy';
+      if (diff == 1) return 'Ayer';
+      if (diff < 7) return 'Hace $diff días';
+
+      const months = [
+        'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
+        'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
+      ];
+      return '${date.day} ${months[date.month - 1]}';
+    }
 
     if (diff == 0) return 'Today';
     if (diff == 1) return 'Yesterday';
@@ -95,5 +113,5 @@ class Formatters {
   static String formatPace(double paceMinKm) => pace(paceMinKm);
   static String formatCalories(double c) => calories(c);
   static String formatArea(double squareMeters) => area(squareMeters);
-  static String formatRelativeDate(DateTime date) => relativeDate(date);
+  static String formatRelativeDate(DateTime date, {String lang = 'es'}) => relativeDate(date, lang: lang);
 }

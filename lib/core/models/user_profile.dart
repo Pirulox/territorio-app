@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+
 class UserProfile {
   const UserProfile({
     required this.name,
@@ -9,9 +12,34 @@ class UserProfile {
 
   final String name;
   final String email;
+  /// Stored as a SHA-256 hash, never in plaintext.
   final String password;
   final int age;
   final bool isRegistered;
+
+  /// Hash a plaintext password using SHA-256.
+  static String hashPassword(String plaintext) {
+    final bytes = utf8.encode(plaintext);
+    final digest = sha256.convert(bytes);
+    return digest.toString();
+  }
+
+  /// Create a profile with auto-hashed password from plaintext.
+  factory UserProfile.withHashedPassword({
+    required String name,
+    required String email,
+    required String plaintextPassword,
+    required int age,
+    bool isRegistered = false,
+  }) {
+    return UserProfile(
+      name: name,
+      email: email,
+      password: hashPassword(plaintextPassword),
+      age: age,
+      isRegistered: isRegistered,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'name': name,

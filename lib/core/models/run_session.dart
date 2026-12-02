@@ -1,6 +1,6 @@
-/// ──────────────────────────────────────────────────────────────────────────────
-/// RunSession — Immutable snapshot of a completed (or in‑progress) run.
-/// ──────────────────────────────────────────────────────────────────────────────
+// ──────────────────────────────────────────────────────────────────────────────
+// RunSession — Immutable snapshot of a completed (or in‑progress) run.
+// ──────────────────────────────────────────────────────────────────────────────
 
 class LatLngPoint {
   const LatLngPoint({required this.latitude, required this.longitude});

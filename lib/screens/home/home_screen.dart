@@ -297,6 +297,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   Widget _buildLatestRunCard(BuildContext context, dynamic session) {
     final textTheme = Theme.of(context).textTheme;
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
     return Card(
       color: TerritorioColors.surface,
       child: Padding(
@@ -329,7 +330,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    Formatters.formatRelativeDate(session.startTime),
+                    Formatters.formatRelativeDate(session.startTime, lang: settings.language),
                     style: textTheme.bodySmall?.copyWith(
                       color: TerritorioColors.textSecondary,
                     ),

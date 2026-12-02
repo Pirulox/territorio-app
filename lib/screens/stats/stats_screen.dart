@@ -25,7 +25,6 @@ class _StatsScreenState extends State<StatsScreen> {
   Widget build(BuildContext context) {
     final storage = Provider.of<StorageService>(context);
     final allSessions = storage.getAllRunSessions();
-    final stats = storage.getUserStats();
 
     final textTheme = Theme.of(context).textTheme;
 
@@ -39,7 +38,7 @@ class _StatsScreenState extends State<StatsScreen> {
         return session.startTime.year == now.year && session.startTime.month == now.month;
       }
       return true; // All Time
-    }).toList();
+    }).toList()..sort((a, b) => b.startTime.compareTo(a.startTime));
 
     // Calculate sum of metrics for selected period
     double totalDistanceMeters = 0;
@@ -56,7 +55,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
     final settings = Provider.of<SettingsProvider>(context);
 
-    String _getTranslatedFilterName(String filter) {
+    String getTranslatedFilterName(String filter) {
       final isEs = settings.language == 'es';
       switch (filter) {
         case 'This Week':
@@ -84,7 +83,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   return DropdownMenuItem(
                     value: filter,
                     child: Text(
-                      _getTranslatedFilterName(filter),
+                      getTranslatedFilterName(filter),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
@@ -236,7 +235,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      Formatters.formatRelativeDate(session.startTime),
+                      Formatters.formatRelativeDate(session.startTime, lang: settings.language),
                       style: dialogTextTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     IconButton(
@@ -372,6 +371,7 @@ class _RunHistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
 
     return Card(
       child: InkWell(
@@ -408,7 +408,7 @@ class _RunHistoryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      Formatters.formatRelativeDate(session.startTime),
+                      Formatters.formatRelativeDate(session.startTime, lang: settings.language),
                       style: textTheme.bodySmall?.copyWith(
                         color: TerritorioColors.textSecondary,
                       ),

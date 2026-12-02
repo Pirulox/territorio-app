@@ -20,7 +20,7 @@ class TerritorioApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        Provider<StorageService>(
+        ChangeNotifierProvider<StorageService>(
           create: (_) => StorageService(),
         ),
         ChangeNotifierProvider<SettingsProvider>(
@@ -32,10 +32,10 @@ class TerritorioApp extends StatelessWidget {
           create: (_) => LocationService(),
         ),
         ProxyProvider<StorageService, TerritoryService>(
-          update: (_, storage, __) => TerritoryService(storageService: storage),
+          update: (_, storage, previous) => previous ?? TerritoryService(storageService: storage),
         ),
         ProxyProvider<StorageService, AchievementService>(
-          update: (_, storage, __) => AchievementService(storageService: storage),
+          update: (_, storage, previous) => previous ?? AchievementService(storageService: storage),
         ),
         ChangeNotifierProxyProvider2<StorageService, LocationService, RunTrackerService>(
           create: (context) => RunTrackerService(
